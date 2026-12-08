@@ -1,3 +1,4 @@
+const { execFile, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -11,6 +12,24 @@ let css = '';
 let reading = false;
 const applied = new WeakMap();
 const pending = new WeakSet();
+
+// While the system power profile is power-saver the sidebars are drawn opaque,
+// like Bubo, Rustle and Nautilus: appended after the theme, so the template's
+// own opacity is left as it is and comes back when the profile changes.
+const powerSaverCss = '\n/* Power saver: opaque sidebars (teams-omarchy) */\n' +
+  ':root { --teams-sidebar-opacity: 1 !important; }\n';
+// power-profiles-daemon owns the first name from 0.20 on; older ones only the
+// second. Each name is also its interface's name.
+const powerDaemons = [
+  ['org.freedesktop.UPower.PowerProfiles', '/org/freedesktop/UPower/PowerProfiles'],
+  ['net.hadess.PowerProfiles', '/net/hadess/PowerProfiles'],
+];
+let powerSaver = false;
+let powerMonitor = null;
+
+function themeCss() {
+  return css && powerSaver ? css + powerSaverCss : css;
+}
 
 function isThemedFrame(url) {
   try {
@@ -26,9 +45,9 @@ function isThemedFrame(url) {
 }
 
 async function applyFrame(frame, force = false) {
-  if (!css || !isThemedFrame(frame.url) || pending.has(frame)) return;
-  if (!force && applied.get(frame) === css) return;
-  const next = css;
+  const next = themeCss();
+  if (!next || !isThemedFrame(frame.url) || pending.has(frame)) return;
+  if (!force && applied.get(frame) === next) return;
   pending.add(frame);
   try {
     // JSON encoding preserves arbitrary CSS without turning it into executable JS.
@@ -84,10 +103,53 @@ async function refresh() {
         console.info('[Omarchy theme] Loaded current palette');
       }
     }
-    for (const content of webContents.getAllWebContents()) applyContent(content);
+    applyAll();
   } catch (error) {
     if (error.code !== 'ENOENT') console.warn('[Omarchy theme]', error.message);
   } finally { reading = false; }
+}
+
+function applyAll() {
+  for (const content of webContents.getAllWebContents()) applyContent(content);
+}
+
+// The daemon's ActiveProfile, or null when it isn't running. busctl never
+// starts the daemon for us.
+function readProfile([name, objectPath]) {
+  return new Promise(resolve => {
+    execFile('busctl', ['get-property', '--system', '--auto-start=no', name, objectPath, name, 'ActiveProfile'],
+      { timeout: 5000 }, (error, stdout) => resolve(error ? null : /^s "(.*)"$/m.exec(stdout)?.[1] ?? null));
+  });
+}
+
+function setPowerSaver(next) {
+  if (next === powerSaver) return;
+  powerSaver = next;
+  console.info(`[Omarchy theme] Power saver ${next ? 'on: opaque sidebars' : 'off: see-through sidebars'}`);
+  applyAll();
+}
+
+// Follow the profile without polling: gdbus monitor prints a line when the
+// profile changes and when the daemon comes or goes, and each line rereads it.
+// Without the daemon, busctl or gdbus, Teams looks the way it always has.
+async function watchPowerProfile() {
+  let daemon = powerDaemons[0];
+  for (const candidate of powerDaemons) {
+    const profile = await readProfile(candidate);
+    if (profile !== null) { daemon = candidate; setPowerSaver(profile === 'power-saver'); break; }
+  }
+  let reads = 0;
+  const reread = async () => {
+    const read = ++reads;
+    const profile = await readProfile(daemon);
+    if (read === reads) setPowerSaver(profile === 'power-saver');
+  };
+  try {
+    powerMonitor = spawn('gdbus', ['monitor', '--system', '--dest', daemon[0], '--object-path', daemon[1]],
+      { stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch { return; }
+  powerMonitor.on('error', () => {});
+  powerMonitor.stdout.on('data', () => { void reread(); });
 }
 
 app.on('web-contents-created', (_event, content) => {
@@ -96,7 +158,11 @@ app.on('web-contents-created', (_event, content) => {
 });
 app.whenReady().then(() => {
   void refresh();
+  void watchPowerProfile();
   const timer = setInterval(() => { void refresh(); }, 1000);
   timer.unref();
-  app.once('will-quit', () => clearInterval(timer));
+  app.once('will-quit', () => {
+    clearInterval(timer);
+    powerMonitor?.kill();
+  });
 });
