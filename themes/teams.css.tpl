@@ -5,10 +5,16 @@
   /* Foreground/background blend keeps dividers subtle in light and dark themes. */
   --omarchy-divider: color-mix(in srgb, {{ foreground }} 14%, {{ background }}) !important;
   /* Text on the accent: black when the accent is light, white when it is dark.
-     The step is negative once OKLCH lightness passes 0.57, where black and white
-     text have equal WCAG contrast; clamp() turns it into 0 (black) or 1 (white).
+     Same rule as Bubo and GTK: black once Rec. 601 luma (0-255) passes 140.
+     WCAG contrast would flip to black much sooner and put it on mid-tone accents
+     such as sage green, where white reads better. The step is negative past the
+     threshold; clamp() turns it into 0 (black) or 255 (white). The tiny offset
+     keeps luma exactly 140 white, as in Bubo (0 * infinity would be black).
      The theme background is near-white in light themes, so it cannot be used. */
-  --omarchy-on-accent: oklch(from {{ accent }} clamp(0, calc((0.57 - l) * infinity), 1) 0 0) !important;
+  --omarchy-on-accent: rgb(from {{ accent }}
+    clamp(0, calc((140.0001 - (0.299 * r + 0.587 * g + 0.114 * b)) * infinity), 255)
+    clamp(0, calc((140.0001 - (0.299 * r + 0.587 * g + 0.114 * b)) * infinity), 255)
+    clamp(0, calc((140.0001 - (0.299 * r + 0.587 * g + 0.114 * b)) * infinity), 255)) !important;
   --colorNeutralBackground1: {{ background }} !important;
   --colorNeutralBackground1Hover: {{ lighter_background }} !important;
   --colorNeutralBackground1Pressed: {{ selection_background }} !important;

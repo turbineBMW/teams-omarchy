@@ -73,8 +73,9 @@ original colors.
 Outgoing message bubbles use the theme's accent color as-is, with black or white
 text and underlined links, so they stay readable and distinct from received
 messages without keeping Teams' original purple. The text color is chosen in CSS
-from the accent's OKLCH lightness, so a light accent such as orange gets black
-text in both light and dark themes, and a dark accent gets white text. The same
+from the accent's luma, with the same threshold as Bubo and GTK, so a light accent
+such as yellow gets black text in both light and dark themes, and a mid-tone or
+dark accent such as sage green gets white text. The same
 on-accent color is used for Fluent's on-brand foreground (primary buttons) and
 the calendar's accent surfaces. The accent is not blended into the background,
 because that turns warm accents such as orange into brown. This targets
