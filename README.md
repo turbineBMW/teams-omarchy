@@ -89,6 +89,14 @@ The template also rearranges the window, in the style of Bubo, Vmux and Rustle:
 - The app rail and chat list are see-through, so the desktop (and Hyprland's
   blur, if enabled) shows behind them. The conversation, bubbles, menus and
   dialogs stay opaque.
+- While the system's power profile is **power-saver** (power-profiles-daemon),
+  the sidebars are drawn opaque, and turn see-through again when the profile
+  changes. Your `--teams-sidebar-opacity` isn't touched. The module reads the
+  profile with `busctl` (it never starts the daemon) and follows changes with
+  one idle `gdbus monitor` process, so nothing is polled. Without the daemon,
+  `busctl` or `gdbus`, the sidebars keep their usual opacity. The window keeps
+  its alpha channel, so Hyprland may still blur behind it; only what Teams
+  draws changes.
 - Teams' title bar is gone. The app-rail toggle, back and forward sit at the
   left of the chat list header, with its title centred, and move with the list
   when the rail is collapsed. *Settings and more* and your profile picture sit at
@@ -232,7 +240,7 @@ npm test
 ```
 
 Tests cover live replacement, atomic directory swaps, navigation, detached frames,
-origin filtering, the transparent-window hook, the template's layout rules, dry
+origin filtering, opaque sidebars in power-saver, the transparent-window hook, the template's layout rules, dry
 runs, preserving existing files, uninstall, and rollback.
 Installer tests use temporary directories and mocked package/build commands.
 
