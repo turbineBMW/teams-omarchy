@@ -73,8 +73,9 @@ original colors.
 Outgoing message bubbles use the theme's accent color as-is, with black or white
 text and underlined links, so they stay readable and distinct from received
 messages without keeping Teams' original purple. The text color is chosen in CSS
-from the accent's OKLCH lightness, so a light accent such as orange gets black
-text in both light and dark themes, and a dark accent gets white text. The same
+from the accent's luma, with the same threshold as Bubo and GTK, so a light accent
+such as yellow gets black text in both light and dark themes, and a mid-tone or
+dark accent such as sage green gets white text. The same
 on-accent color is used for Fluent's on-brand foreground (primary buttons) and
 the calendar's accent surfaces. The accent is not blended into the background,
 because that turns warm accents such as orange into brown. This targets
@@ -196,12 +197,23 @@ Edit `~/.config/omarchy/themed/teams.css.tpl`, then apply immediately:
 node ~/.local/share/teams-omarchy/render.cjs
 ```
 
-For example, set how see-through the sidebars are (a number from 0 to 1, not a
-percentage; it fades the background, not the text; `1` makes them opaque):
+### See-through sidebars
 
-```css
-:root { --teams-sidebar-opacity: 0.8; }
+The app rail and chat list can let the desktop show through (only their
+backgrounds fade, never the text). This is teams-omarchy's own setting in
+`~/.config/teams-omarchy/config.json`, not the theme's, so no template or theme
+changes it:
+
+```sh
+node ~/.local/share/teams-omarchy/config.cjs on      # turn it on
+node ~/.local/share/teams-omarchy/config.cjs 70%     # on, at 70% (or 0.7)
+node ~/.local/share/teams-omarchy/config.cjs off
+node ~/.local/share/teams-omarchy/config.cjs status
 ```
+
+Teams picks the change up within a second. Earlier versions set
+`--teams-sidebar-opacity` in the template; installing this one carries that
+value into the config first, so the sidebars look the same afterwards.
 
 To keep Teams' own title bar, delete the *Window layout* section of the
 template. The *OneDrive and Copilot* section after it can stay; their sidebars
