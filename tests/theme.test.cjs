@@ -129,17 +129,20 @@ test('outgoing message bubbles use the true Omarchy accent', () => {
   );
 });
 
-test('text on the accent is black or white, chosen from the accent lightness', () => {
+test('text on the accent is black or white, chosen from the accent luma', () => {
   const template = fs.readFileSync(
     path.join(__dirname, '../themes/teams.css.tpl'),
     'utf8',
   );
 
   // A light theme's background is near-white, so it cannot be the text on a
-  // light accent such as orange; a lightness step picks black or white instead.
+  // light accent such as yellow; a luma step picks black or white instead, at
+  // Bubo's threshold so both apps agree on the same accent.
+  const step =
+    'clamp\\(0, calc\\(\\(140\\.0001 - \\(0\\.299 \\* r \\+ 0\\.587 \\* g \\+ 0\\.114 \\* b\\)\\) \\* infinity\\), 255\\)';
   assert.match(
     template,
-    /--omarchy-on-accent: oklch\(from \{\{ accent \}\} clamp\(0, calc\(\(0\.\d+ - l\) \* infinity\), 1\) 0 0\) !important;/,
+    new RegExp(`--omarchy-on-accent: rgb\\(from \\{\\{ accent \\}\\}\\s+${step}\\s+${step}\\s+${step}\\) !important;`),
   );
   assert.match(template, /--colorNeutralForegroundOnBrand: var\(--omarchy-on-accent\) !important;/);
 
