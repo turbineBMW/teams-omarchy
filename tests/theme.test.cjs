@@ -29,7 +29,7 @@ test('activity feed surfaces follow the Omarchy palette', () => {
   );
   assert.match(
     template,
-    /\[data-tid="activity-feed-list-item"\]\[aria-selected="true"\][^{]*\{[^}]*background-color: \{\{ selection_background \}\} !important;/s,
+    /\[data-tid="activity-feed-list-item"\]\[aria-selected="true"\][^{]*\{[^}]*background-color: var\(--omarchy-selected\) !important;/s,
   );
 });
 
@@ -73,7 +73,7 @@ test('hosted calendar surfaces follow the Omarchy palette', () => {
   );
 });
 
-test('dividers blend foreground into background for light and dark themes', () => {
+test('dividers are the ink at the border opacity, as in Bubo', () => {
   const template = fs.readFileSync(
     path.join(__dirname, '../themes/teams.css.tpl'),
     'utf8',
@@ -81,10 +81,64 @@ test('dividers blend foreground into background for light and dark themes', () =
 
   assert.match(
     template,
-    /--omarchy-divider: color-mix\(in srgb, \{\{ foreground \}\} \d+%, \{\{ background \}\}\) !important;/,
+    /--omarchy-divider: color-mix\(in srgb, var\(--omarchy-fg\) var\(--omarchy-border-opacity\), transparent\) !important;/,
   );
+  // libadwaita's stock opacity until live-theme states the computed one.
+  assert.match(template, /\n  --omarchy-fg: \{\{ foreground \}\};\n  --omarchy-border-opacity: 15%;\n\}/);
   // lighter_background is white in some light themes, so it cannot draw a divider.
   assert.doesNotMatch(template, /border(-\w+)?-color: \{\{ lighter_background \}\}/);
+});
+
+test('surfaces follow Bubo: content on background, chrome on dark_background', () => {
+  const template = fs.readFileSync(
+    path.join(__dirname, '../themes/teams.css.tpl'),
+    'utf8',
+  );
+
+  assert.match(template, /--colorNeutralBackground1: \{\{ background \}\} !important;/);
+  // The conversation canvas is content, not the darkest shade.
+  assert.match(template, /--colorNeutralBackground3: \{\{ background \}\} !important;/);
+  // The app rail and the panel beside it are the same chrome.
+  assert.match(
+    template,
+    /\[data-tid="app-bar-wrapper"\] > div \{[^}]*rgb\(from \{\{ dark_background \}\} r g b \/ var\(--teams-sidebar-opacity\)\)/s,
+  );
+  assert.match(
+    template,
+    /\[data-tid="app-layout-area--mid-nav"\],[^{]*\{[^}]*rgb\(from \{\{ dark_background \}\} r g b \/ var\(--teams-sidebar-opacity\)\)/s,
+  );
+  assert.match(
+    template,
+    /\.fui-MenuPopover,\s*\.fui-PopoverSurface,\s*\.fui-DialogSurface \{[^}]*--colorNeutralBackground1: \{\{ dark_background \}\} !important;/s,
+  );
+  assert.match(template, /\.fui-Card \{[^}]*--colorNeutralBackground1: \{\{ lighter_background \}\} !important;/s);
+});
+
+test('states, bubbles and text are the one ink, as libadwaita draws them', () => {
+  const template = fs.readFileSync(
+    path.join(__dirname, '../themes/teams.css.tpl'),
+    'utf8',
+  );
+
+  for (const [name, alpha] of [['hover', '0.07'], ['selected', '0.1'], ['selected-hover', '0.13'], ['active', '0.16']]) {
+    assert.match(template, new RegExp(`--omarchy-${name}: rgb\\(from var\\(--omarchy-fg\\) r g b / ${alpha}\\) !important;`));
+  }
+  for (const surface of ['1', '2', '3', '4']) {
+    assert.match(template, new RegExp(`--colorNeutralBackground${surface}Hover: var\\(--omarchy-hover\\) !important;`));
+    assert.match(template, new RegExp(`--colorNeutralBackground${surface}Selected: var\\(--omarchy-selected\\) !important;`));
+  }
+  assert.match(
+    template,
+    /\.fui-ChatMessage__body \{[^}]*background-color: color-mix\(in srgb, var\(--omarchy-fg\) 8%, \{\{ background \}\}\) !important;/s,
+  );
+  // The raw foreground appears only where the ink and the palette marker are
+  // defined; everything else reads the ink live-theme may restate.
+  assert.equal(template.match(/\{\{ foreground \}\}/g).length, 2);
+  assert.doesNotMatch(template, /\{\{ light_foreground \}\}/);
+  assert.match(
+    template,
+    /:root \{\n  --omarchy-palette-foreground: \{\{ foreground \}\};\n  --omarchy-palette-background: \{\{ background \}\};\n  --omarchy-palette-chrome: \{\{ dark_background \}\};\n  --omarchy-fg: \{\{ foreground \}\};\n/,
+  );
 });
 
 test('calendar meeting updates opened from Activity follow the Omarchy palette', () => {
@@ -166,7 +220,7 @@ test('sidebars are tinted by --teams-sidebar-opacity; the conversation stays opa
   assert.match(template, /:root \{ --teams-sidebar-opacity: 1; \}/);
   assert.match(
     template,
-    /\[data-tid="app-bar-wrapper"\] > div \{[^}]*rgb\(from \{\{ darker_background \}\} r g b \/ var\(--teams-sidebar-opacity\)\)/s,
+    /\[data-tid="app-bar-wrapper"\] > div \{[^}]*rgb\(from \{\{ dark_background \}\} r g b \/ var\(--teams-sidebar-opacity\)\)/s,
   );
   assert.match(
     template,
@@ -206,7 +260,7 @@ test('list panel separators are translucent', () => {
   assert.match(template, /--colorNeutralStrokeSubtle: var\(--omarchy-divider\) !important;/);
   assert.match(
     template,
-    /\[data-tid="app-layout-area--mid-nav"\],\s*\[data-tid="app-layout-area--sub-nav"\],\s*\[data-tid="app-layout-area--start"\] \{\s*--colorNeutralStroke1:(?:[^;]*;\s*)*?--colorNeutralStrokeSubtle: rgb\(from \{\{ foreground \}\} r g b \/ 0\.12\) !important;/s,
+    /\[data-tid="app-layout-area--mid-nav"\],\s*\[data-tid="app-layout-area--sub-nav"\],\s*\[data-tid="app-layout-area--start"\] \{\s*--colorNeutralStroke1: rgb\(from var\(--omarchy-fg\) r g b \/ 0\.2\) !important;\s*--colorNeutralStrokeAlpha: var\(--omarchy-divider\) !important;/,
   );
 });
 
@@ -241,7 +295,7 @@ test('Calls panels reach up behind a cleared header', () => {
   const calls = '\\[data-tid="experience-layout"\\]:has\\(#calling-calls-app-header\\)';
 
   assert.match(template, new RegExp(`${calls} \\[data-tid="app-layout-area--header"\\] \\{\\s*z-index: 1 !important;\\s*background-color: transparent !important;`));
-  assert.match(template, new RegExp(`${calls} \\[data-tid="entity-header"\\] \\{\\s*border-bottom-color: rgb\\(from \\{\\{ foreground \\}\\} r g b / 0\\.12\\) !important;`));
+  assert.match(template, new RegExp(`${calls} \\[data-tid="entity-header"\\] \\{\\s*border-bottom-color: var\\(--omarchy-divider\\) !important;`));
   assert.match(template, new RegExp(`${calls} :is\\([^)]*app-layout-area--start[^)]*\\) \\{\\s*margin-top: calc\\(-1 \\* var\\(--omarchy-header-height\\)\\) !important;\\s*height: calc\\(100% \\+ var\\(--omarchy-header-height\\)\\) !important;\\s*max-height: none !important;\\s*padding-top: var\\(--omarchy-header-height\\) !important;`));
 });
 
@@ -261,7 +315,7 @@ test('OneDrive and Copilot frames are themed with translucent sidebars', () => {
   }
   // Fluent 8 semantic colours are literals, so the file list needs its own mapping.
   assert.match(template, /--ms-semanticColors-listBackground: \{\{ background \}\} !important;/);
-  assert.match(template, /--ms-semanticColors-listItemBackgroundHovered: \{\{ lighter_background \}\} !important;/);
+  assert.match(template, /--ms-semanticColors-listItemBackgroundHovered: var\(--omarchy-hover\) !important;/);
   assert.doesNotMatch(template, /--ms-semanticColors-(error|warning|success)/);
   assert.match(template, /\.odspSpartanList \[role="row"\]:not\(:hover, \[aria-selected="true"\]\) \{\s*border-color: var\(--omarchy-divider\) !important;/);
   assert.match(template, /html\[class\*="teamsFiles"\] \.action-row-container \{\s*background-color: \{\{ background \}\} !important;/);

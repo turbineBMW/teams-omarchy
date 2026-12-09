@@ -188,6 +188,10 @@ test('power saver draws the sidebars opaque and lets go when the profile changes
   await settle();
   assert.ok(injected.startsWith(css), 'the theme comes first, untouched');
   assert.match(injected, opaque);
+  // Without power saver: the theme, then the sidebar setting carried over
+  // from it (0.8, see config.cjs), and nothing forcing it opaque.
+  const seeThrough = injected.replace(/\n\/\* Power saver[\s\S]*$/, '');
+  assert.match(seeThrough, /--teams-sidebar-opacity: 0\.80 !important; \}\s*$/);
   assert.deepEqual(power.calls[0], ['busctl', 'get-property', '--system', '--auto-start=no',
     'org.freedesktop.UPower.PowerProfiles', '/org/freedesktop/UPower/PowerProfiles',
     'org.freedesktop.UPower.PowerProfiles', 'ActiveProfile'], 'never starts the daemon');
@@ -197,7 +201,7 @@ test('power saver draws the sidebars opaque and lets go when the profile changes
   power.profile = 'balanced';
   power.monitor.stdout.emit('data', 'PropertiesChanged ...\n');
   await settle();
-  assert.equal(injected, css, 'see-through again, at the template\'s opacity');
+  assert.equal(injected, seeThrough, 'see-through again, at the template\'s opacity');
 
   power.profile = 'power-saver';
   power.monitor.stdout.emit('data', 'PropertiesChanged ...\n');
@@ -207,7 +211,7 @@ test('power saver draws the sidebars opaque and lets go when the profile changes
   power.profile = null;
   power.monitor.stdout.emit('data', 'The name org.freedesktop.UPower.PowerProfiles does not have an owner\n');
   await settle();
-  assert.equal(injected, css, 'a daemon that goes away no longer holds the sidebars opaque');
+  assert.equal(injected, seeThrough, 'a daemon that goes away no longer holds the sidebars opaque');
 
   app.emit('will-quit');
   assert.equal(power.monitor.killed, true);
