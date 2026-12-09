@@ -1,9 +1,35 @@
 /* Omarchy palette for Microsoft Teams / Fluent UI, plus a window layout with
    translucent sidebars and no title bar, and the OneDrive and Copilot apps
    (see the last two sections). */
+
+/* The palette is spent the way Bubo spends it, so Teams and Bubo look alike:
+   - content (the conversation, its header, app pages) on `background`;
+   - chrome (the app rail, the chat list and other side panels, menus,
+     popovers and dialogs) on `dark_background`; cards on `lighter_background`;
+   - all text is one ink, --omarchy-fg; secondary text is that ink dimmed;
+   - hover, selection, pressed states and incoming bubbles are the ink at low
+     alpha over whatever surface is underneath, as libadwaita draws them;
+   - hairlines are the ink at --omarchy-border-opacity.
+   live-theme.cjs restates --omarchy-fg and --omarchy-border-opacity after this
+   stylesheet: a light theme's ink is deepened and its hairlines strengthened
+   exactly as Bubo does (src/palette.cjs). The --omarchy-palette-* values tell
+   it which palette this stylesheet was rendered from. */
+:root {
+  --omarchy-palette-foreground: {{ foreground }};
+  --omarchy-palette-background: {{ background }};
+  --omarchy-palette-chrome: {{ dark_background }};
+  --omarchy-fg: {{ foreground }};
+  --omarchy-border-opacity: 15%;
+}
 :root, body, .fui-FluentProvider, [class*="fui-FluentProvider"], [data-theme^="fluent-"] {
-  /* Foreground/background blend keeps dividers subtle in light and dark themes. */
-  --omarchy-divider: color-mix(in srgb, {{ foreground }} 14%, {{ background }}) !important;
+  /* Hairlines: the ink at the border opacity, see-through over any surface. */
+  --omarchy-divider: color-mix(in srgb, var(--omarchy-fg) var(--omarchy-border-opacity), transparent) !important;
+  /* libadwaita's state layers: the ink at 7% (hover), 10% (selected), 13%
+     (selected and hovered) and 16% (pressed), over whatever is underneath. */
+  --omarchy-hover: rgb(from var(--omarchy-fg) r g b / 0.07) !important;
+  --omarchy-selected: rgb(from var(--omarchy-fg) r g b / 0.1) !important;
+  --omarchy-selected-hover: rgb(from var(--omarchy-fg) r g b / 0.13) !important;
+  --omarchy-active: rgb(from var(--omarchy-fg) r g b / 0.16) !important;
   /* Text on the accent: black when the accent is light, white when it is dark.
      Same rule as Bubo and GTK: black once Rec. 601 luma (0-255) passes 140.
      WCAG contrast would flip to black much sooner and put it on mid-tone accents
@@ -16,41 +42,43 @@
     clamp(0, calc((140.0001 - (0.299 * r + 0.587 * g + 0.114 * b)) * infinity), 255)
     clamp(0, calc((140.0001 - (0.299 * r + 0.587 * g + 0.114 * b)) * infinity), 255)) !important;
   --colorNeutralBackground1: {{ background }} !important;
-  --colorNeutralBackground1Hover: {{ lighter_background }} !important;
-  --colorNeutralBackground1Pressed: {{ selection_background }} !important;
-  --colorNeutralBackground1Selected: {{ lighter_background }} !important;
+  --colorNeutralBackground1Hover: var(--omarchy-hover) !important;
+  --colorNeutralBackground1Pressed: var(--omarchy-active) !important;
+  --colorNeutralBackground1Selected: var(--omarchy-selected) !important;
   --colorNeutralBackground2: {{ dark_background }} !important;
-  --colorNeutralBackground2Hover: {{ lighter_background }} !important;
-  --colorNeutralBackground2Pressed: {{ selection_background }} !important;
-  --colorNeutralBackground2Selected: {{ lighter_background }} !important;
-  --colorNeutralBackground3: {{ darker_background }} !important;
-  --colorNeutralBackground3Hover: {{ lighter_background }} !important;
-  --colorNeutralBackground3Selected: {{ selection_background }} !important;
+  --colorNeutralBackground2Hover: var(--omarchy-hover) !important;
+  --colorNeutralBackground2Pressed: var(--omarchy-active) !important;
+  --colorNeutralBackground2Selected: var(--omarchy-selected) !important;
+  /* Background3 is the conversation canvas: content, so `background`. */
+  --colorNeutralBackground3: {{ background }} !important;
+  --colorNeutralBackground3Hover: var(--omarchy-hover) !important;
+  --colorNeutralBackground3Selected: var(--omarchy-selected) !important;
   --colorNeutralBackground4: {{ dark_background }} !important;
-  --colorNeutralBackground4Hover: {{ lighter_background }} !important;
-  --colorNeutralBackground4Pressed: {{ selection_background }} !important;
-  --colorNeutralBackground4Selected: {{ lighter_background }} !important;
+  --colorNeutralBackground4Hover: var(--omarchy-hover) !important;
+  --colorNeutralBackground4Pressed: var(--omarchy-active) !important;
+  --colorNeutralBackground4Selected: var(--omarchy-selected) !important;
   --colorNeutralBackground5: {{ darker_background }} !important;
   --colorNeutralBackground6: {{ lighter_background }} !important;
   --colorNeutralBackgroundStatic: {{ darker_background }} !important;
-  --colorNeutralBackgroundInverted: {{ foreground }} !important;
+  --colorNeutralBackgroundInverted: var(--omarchy-fg) !important;
   --colorNeutralBackgroundDisabled: {{ lighter_background }} !important;
-  --colorSubtleBackgroundHover: {{ lighter_background }} !important;
-  --colorSubtleBackgroundPressed: {{ selection_background }} !important;
-  --colorSubtleBackgroundSelected: {{ selection_background }} !important;
-  --colorNeutralForeground1: {{ foreground }} !important;
-  --colorNeutralForeground1Hover: {{ foreground }} !important;
-  --colorNeutralForeground1Pressed: {{ foreground }} !important;
-  --colorNeutralForeground1Selected: {{ foreground }} !important;
-  --colorNeutralForeground2: {{ light_foreground }} !important;
-  --colorNeutralForeground2Hover: {{ foreground }} !important;
-  --colorNeutralForeground2Pressed: {{ foreground }} !important;
-  --colorNeutralForeground2Selected: {{ foreground }} !important;
-  --colorNeutralForeground3: {{ light_foreground }} !important;
+  --colorSubtleBackgroundHover: var(--omarchy-hover) !important;
+  --colorSubtleBackgroundPressed: var(--omarchy-active) !important;
+  --colorSubtleBackgroundSelected: var(--omarchy-selected) !important;
+  --colorNeutralForeground1: var(--omarchy-fg) !important;
+  --colorNeutralForeground1Hover: var(--omarchy-fg) !important;
+  --colorNeutralForeground1Pressed: var(--omarchy-fg) !important;
+  --colorNeutralForeground1Selected: var(--omarchy-fg) !important;
+  --colorNeutralForeground2: var(--omarchy-fg) !important;
+  --colorNeutralForeground2Hover: var(--omarchy-fg) !important;
+  --colorNeutralForeground2Pressed: var(--omarchy-fg) !important;
+  --colorNeutralForeground2Selected: var(--omarchy-fg) !important;
+  /* Secondary text is the ink dimmed, like Bubo's previews and timestamps. */
+  --colorNeutralForeground3: rgb(from var(--omarchy-fg) r g b / 0.7) !important;
   --colorNeutralForeground3BrandHover: {{ accent }} !important;
   --colorNeutralForeground3BrandPressed: {{ accent }} !important;
   --colorNeutralForeground3BrandSelected: {{ accent }} !important;
-  --colorNeutralForeground4: {{ dark_foreground }} !important;
+  --colorNeutralForeground4: rgb(from var(--omarchy-fg) r g b / 0.55) !important;
   --colorNeutralForegroundDisabled: {{ muted }} !important;
   --colorNeutralForegroundInverted: {{ background }} !important;
   --colorNeutralForegroundOnBrand: var(--omarchy-on-accent) !important;
@@ -64,7 +92,7 @@
   --colorNeutralStrokeAccessibleHover: {{ accent }} !important;
   --colorNeutralStrokeAccessibleSelected: {{ accent }} !important;
   --colorBrandBackground: {{ accent }} !important;
-  --colorBrandBackgroundHover: color-mix(in srgb, {{ accent }} 85%, {{ foreground }}) !important;
+  --colorBrandBackgroundHover: color-mix(in srgb, {{ accent }} 85%, var(--omarchy-fg)) !important;
   --colorBrandBackgroundPressed: color-mix(in srgb, {{ accent }} 80%, {{ background }}) !important;
   --colorBrandBackgroundSelected: {{ accent }} !important;
   --colorBrandBackground2: color-mix(in srgb, {{ accent }} 16%, {{ background }}) !important;
@@ -73,10 +101,10 @@
   --colorBrandForeground2: {{ accent }} !important;
   --colorBrandBackground2Pressed: color-mix(in srgb, {{ accent }} 30%, {{ background }}) !important;
   --colorBrandBackgroundStatic: {{ accent }} !important;
-  --colorBrandBackground3Static: color-mix(in srgb, {{ accent }} 85%, {{ foreground }}) !important;
-  --colorBrandBackground4Static: color-mix(in srgb, {{ accent }} 70%, {{ foreground }}) !important;
+  --colorBrandBackground3Static: color-mix(in srgb, {{ accent }} 85%, var(--omarchy-fg)) !important;
+  --colorBrandBackground4Static: color-mix(in srgb, {{ accent }} 70%, var(--omarchy-fg)) !important;
   --colorBrandBackgroundInverted: {{ accent }} !important;
-  --colorBrandBackgroundInvertedHover: color-mix(in srgb, {{ accent }} 85%, {{ foreground }}) !important;
+  --colorBrandBackgroundInvertedHover: color-mix(in srgb, {{ accent }} 85%, var(--omarchy-fg)) !important;
   --colorBrandBackgroundInvertedPressed: color-mix(in srgb, {{ accent }} 80%, {{ background }}) !important;
   --colorBrandBackgroundInvertedSelected: {{ accent }} !important;
   --colorBrandForeground2Hover: {{ accent }} !important;
@@ -94,8 +122,8 @@
   /* Links (including the "Shift+Enter" hint under the compose box) use the accent,
      like every other brand foreground; hover deepens it towards the text colour. */
   --colorBrandForegroundLink: {{ accent }} !important;
-  --colorBrandForegroundLinkHover: color-mix(in srgb, {{ accent }} 75%, {{ foreground }}) !important;
-  --colorBrandForegroundLinkPressed: color-mix(in srgb, {{ accent }} 75%, {{ foreground }}) !important;
+  --colorBrandForegroundLinkHover: color-mix(in srgb, {{ accent }} 75%, var(--omarchy-fg)) !important;
+  --colorBrandForegroundLinkPressed: color-mix(in srgb, {{ accent }} 75%, var(--omarchy-fg)) !important;
   --colorBrandForegroundLinkSelected: {{ accent }} !important;
   --colorBrandStroke1: {{ accent }} !important;
   --colorBrandStroke2: {{ accent }} !important;
@@ -125,7 +153,7 @@
 }
 html, body {
   background-color: {{ background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
 }
 /* See-through sidebars, like Bubo, Vmux and Rustle: fades the app rail and chat
    list backgrounds, not their text. Not the theme's to set: teams-omarchy states
@@ -135,7 +163,7 @@ html, body {
 :root { --teams-sidebar-opacity: 1; }
 ::selection {
   background: {{ selection_background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
 }
 
 /* Outgoing bubbles have their own component background, outside the token map.
@@ -150,11 +178,28 @@ html, body {
   text-decoration: underline !important;
 }
 
+/* Incoming bubbles are the ink at 8% over the conversation, as in Bubo. */
+.fui-FluentProvider .fui-ChatMessage__body {
+  background-color: color-mix(in srgb, var(--omarchy-fg) 8%, {{ background }}) !important;
+}
+
+/* Menus, popovers and dialogs are chrome, as in Bubo; their items and inputs
+   paint Background1 too, so the token is redefined for the whole surface. */
+.fui-MenuPopover,
+.fui-PopoverSurface,
+.fui-DialogSurface {
+  --colorNeutralBackground1: {{ dark_background }} !important;
+}
+/* Cards are raised: `lighter_background`. */
+.fui-Card {
+  --colorNeutralBackground1: {{ lighter_background }} !important;
+}
+
 /* Teams' conversation rail and headers use additional surface styles. */
 [data-tid="app-layout-area--mid-nav"],
 [data-tid="simple-collab-dnd-rail"],
 [data-testid="simple-collab-rail"] {
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
 }
 /* The list area itself carries the (translucent) colour; see the layout section. */
 [data-tid="simple-collab-dnd-rail"],
@@ -163,40 +208,40 @@ html, body {
 }
 [data-tid="entity-header"] {
   background-color: {{ background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
   border-bottom-color: var(--omarchy-divider) !important;
 }
 
 /* Activity uses a separate sub-nav and fixed surfaces outside the token map. */
 [data-tid="activity-list-container"] {
   background-color: transparent !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
 }
 [data-tid="default-feed-header"] {
   /* Translucent over the see-through list (set for the sub-nav below). */
   border-bottom-color: var(--colorNeutralStrokeSubtle) !important;
 }
 [data-tid="activity-feed-list-item"]:hover:not([aria-selected="true"]) {
-  background-color: {{ lighter_background }} !important;
+  background-color: var(--omarchy-hover) !important;
 }
 [data-tid="activity-feed-list-item"][aria-selected="true"] {
-  background-color: {{ selection_background }} !important;
+  background-color: var(--omarchy-selected) !important;
   border-color: {{ muted }} !important;
 }
 
 /* Calendar meeting updates opened from Activity use fixed Teams surfaces. */
 [data-tid="calendar-main-pane"] .globalEventContainer {
   background-color: {{ background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
   border-bottom-color: var(--omarchy-divider) !important;
 }
 [data-tid="calv2-sf-quick-action-bar"] .ms-CommandBar {
   background-color: {{ background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
 }
 [data-tid="calv2-sf-tracking-view"] {
   background-color: {{ dark_background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
 }
 [data-tid="calv2-sf-join"] {
   background-color: {{ accent }} !important;
@@ -223,7 +268,7 @@ html, body {
 }
 [data-app-section="Surface_Month"] {
   background-color: {{ dark_background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
   border-color: var(--omarchy-divider) !important;
 }
 /* Legacy Fabric stroke behind the calendar frame, grid, and weekday dividers. */
@@ -235,7 +280,7 @@ html, body {
 }
 [data-app-section="Surface_Month"] .monthDayCell {
   background-color: {{ background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
   border-color: var(--omarchy-divider) !important;
 }
 [data-app-section="Surface_Month"] .calendarGridEntry,
@@ -262,27 +307,27 @@ html, body {
 
 /* Outlook's event peek is outside the month surface and uses legacy colors. */
 [data-app-section="CalendarItemPeek"] {
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
 }
 [data-app-section="CalendarItemPeek"] > [tabindex="-1"] > div:nth-child(2) > div:first-child,
 [data-app-section="CalendarItemPeek"] .customScrollBar > div,
 [data-app-section="CalendarItemPeek"] .customScrollBar ~ div:not([role="presentation"]) {
   background-color: {{ background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
 }
 [data-app-section="CalendarItemPeek"] > [tabindex="-1"] > div:nth-child(2) > div:last-child {
   background-color: {{ dark_background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
 }
 [data-app-section="CalendarItemPeek"] [role="textbox"] {
   background-color: {{ dark_background }} !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
   border-color: var(--omarchy-divider) !important;
 }
 [data-app-section="CalendarItemPeek"]
   button:not(.fui-SplitButton__primaryActionButton):not(.fui-SplitButton__menuButton) {
   background-color: transparent !important;
-  color: {{ foreground }} !important;
+  color: var(--omarchy-fg) !important;
   border-color: {{ muted }} !important;
 }
 [data-app-section="CalendarItemPeek"] .fui-SplitButton,
@@ -303,8 +348,9 @@ html, body {
 :is(html, body):has([data-tid="experience-layout"]) {
   background-color: transparent !important;
 }
+/* The app rail and the panel beside it are both chrome, like Bubo's sidebar. */
 [data-tid="app-bar-wrapper"] > div {
-  background-color: rgb(from {{ darker_background }} r g b / var(--teams-sidebar-opacity)) !important;
+  background-color: rgb(from {{ dark_background }} r g b / var(--teams-sidebar-opacity)) !important;
 }
 /* The panel beside the rail: mid-nav in Chat, sub-nav in Activity, start in
    Calls (whose own wrapper is painted, so it is cleared). */
@@ -325,26 +371,15 @@ html, body {
   background-color: {{ background }} !important;
 }
 
-/* Separators over the see-through list are see-through too: the foreground at
-   low alpha instead of an opaque blend with the theme background. */
+/* Separators over the see-through list: the outline stroke is the ink at 20%,
+   and the alpha strokes the divider. (Row states and the other dividers are
+   see-through everywhere already.) */
 [data-tid="app-layout-area--mid-nav"],
 [data-tid="app-layout-area--sub-nav"],
 [data-tid="app-layout-area--start"] {
-  --colorNeutralStroke1: rgb(from {{ foreground }} r g b / 0.2) !important;
-  --colorNeutralStroke2: rgb(from {{ foreground }} r g b / 0.12) !important;
-  --colorNeutralStroke3: rgb(from {{ foreground }} r g b / 0.12) !important;
-  --colorNeutralStrokeSubtle: rgb(from {{ foreground }} r g b / 0.12) !important;
-  --colorNeutralStrokeAlpha: rgb(from {{ foreground }} r g b / 0.12) !important;
-  --colorNeutralStrokeAlpha2: rgb(from {{ foreground }} r g b / 0.12) !important;
-}
-/* The chat list paints its rows with Background4's states; over the see-through
-   list they are see-through too, so the selected row is not a solid block. */
-[data-tid="app-layout-area--mid-nav"],
-[data-tid="app-layout-area--sub-nav"],
-[data-tid="app-layout-area--start"] {
-  --colorNeutralBackground4Hover: rgb(from {{ lighter_background }} r g b / 0.35) !important;
-  --colorNeutralBackground4Pressed: rgb(from {{ selection_background }} r g b / 0.5) !important;
-  --colorNeutralBackground4Selected: rgb(from {{ lighter_background }} r g b / 0.55) !important;
+  --colorNeutralStroke1: rgb(from var(--omarchy-fg) r g b / 0.2) !important;
+  --colorNeutralStrokeAlpha: var(--omarchy-divider) !important;
+  --colorNeutralStrokeAlpha2: var(--omarchy-divider) !important;
 }
 
 /* The title bar collapses to nothing. Its buttons stay in the DOM (so their
@@ -486,7 +521,7 @@ div:has(> div > div > div > div > div > [data-app-section="Toolbar"]) > div:firs
   background-color: transparent !important;
 }
 [data-tid="experience-layout"]:has(#calling-calls-app-header) [data-tid="entity-header"] {
-  border-bottom-color: rgb(from {{ foreground }} r g b / 0.12) !important;
+  border-bottom-color: var(--omarchy-divider) !important;
 }
 [data-tid="experience-layout"]:has(#calling-calls-app-header) :is([data-tid="app-layout-area--main"], [data-tid="app-layout-area--end"]) {
   background-color: {{ background }} !important;
@@ -524,25 +559,25 @@ div:has(> div > [role="tablist"] > [data-tid="store-header-nav-home"]) {
 html[class*="teamsFiles"] {
   --ms-palette-white: {{ background }} !important;
   --ms-palette-neutralLighterAlt: {{ background }} !important;
-  --ms-palette-neutralLighter: {{ lighter_background }} !important;
-  --ms-palette-neutralLight: {{ selection_background }} !important;
-  --ms-palette-neutralQuaternaryAlt: {{ selection_background }} !important;
+  --ms-palette-neutralLighter: var(--omarchy-hover) !important;
+  --ms-palette-neutralLight: var(--omarchy-selected) !important;
+  --ms-palette-neutralQuaternaryAlt: var(--omarchy-selected) !important;
   --ms-palette-neutralQuaternary: var(--omarchy-divider) !important;
   --ms-palette-neutralTertiaryAlt: var(--omarchy-divider) !important;
   --ms-palette-neutralTertiary: {{ muted }} !important;
   --ms-palette-neutralSecondaryAlt: {{ dark_foreground }} !important;
-  --ms-palette-neutralSecondary: {{ light_foreground }} !important;
-  --ms-palette-neutralPrimaryAlt: {{ light_foreground }} !important;
-  --ms-palette-neutralPrimary: {{ light_foreground }} !important;
-  --ms-palette-neutralDark: {{ foreground }} !important;
-  --ms-palette-black: {{ foreground }} !important;
+  --ms-palette-neutralSecondary: var(--omarchy-fg) !important;
+  --ms-palette-neutralPrimaryAlt: var(--omarchy-fg) !important;
+  --ms-palette-neutralPrimary: var(--omarchy-fg) !important;
+  --ms-palette-neutralDark: var(--omarchy-fg) !important;
+  --ms-palette-black: var(--omarchy-fg) !important;
   --ms-palette-accent: {{ accent }} !important;
   --ms-palette-themePrimary: {{ accent }} !important;
   --ms-palette-themeSecondary: {{ accent }} !important;
   --ms-palette-themeTertiary: color-mix(in srgb, {{ accent }} 60%, {{ background }}) !important;
-  --ms-palette-themeDarkAlt: color-mix(in srgb, {{ accent }} 85%, {{ foreground }}) !important;
-  --ms-palette-themeDark: color-mix(in srgb, {{ accent }} 80%, {{ foreground }}) !important;
-  --ms-palette-themeDarker: color-mix(in srgb, {{ accent }} 70%, {{ foreground }}) !important;
+  --ms-palette-themeDarkAlt: color-mix(in srgb, {{ accent }} 85%, var(--omarchy-fg)) !important;
+  --ms-palette-themeDark: color-mix(in srgb, {{ accent }} 80%, var(--omarchy-fg)) !important;
+  --ms-palette-themeDarker: color-mix(in srgb, {{ accent }} 70%, var(--omarchy-fg)) !important;
   --ms-palette-themeLight: color-mix(in srgb, {{ accent }} 30%, {{ background }}) !important;
   --ms-palette-themeLighter: color-mix(in srgb, {{ accent }} 16%, {{ background }}) !important;
   --ms-palette-themeLighterAlt: color-mix(in srgb, {{ accent }} 8%, {{ background }}) !important;
@@ -558,22 +593,22 @@ html[class*="teamsFiles"] {
   --ms-semanticColors-buttonBackgroundDisabled: {{ background }} !important;
   --ms-semanticColors-disabledBackground: {{ background }} !important;
   --ms-semanticColors-primaryButtonBackgroundDisabled: {{ background }} !important;
-  --ms-semanticColors-bodyBackgroundHovered: {{ lighter_background }} !important;
-  --ms-semanticColors-buttonBackgroundHovered: {{ lighter_background }} !important;
-  --ms-semanticColors-menuItemBackgroundHovered: {{ lighter_background }} !important;
-  --ms-semanticColors-listHeaderBackgroundHovered: {{ lighter_background }} !important;
-  --ms-semanticColors-listItemBackgroundHovered: {{ lighter_background }} !important;
+  --ms-semanticColors-bodyBackgroundHovered: var(--omarchy-hover) !important;
+  --ms-semanticColors-buttonBackgroundHovered: var(--omarchy-hover) !important;
+  --ms-semanticColors-menuItemBackgroundHovered: var(--omarchy-hover) !important;
+  --ms-semanticColors-listHeaderBackgroundHovered: var(--omarchy-hover) !important;
+  --ms-semanticColors-listItemBackgroundHovered: var(--omarchy-hover) !important;
   --ms-semanticColors-bodyStandoutBackground: {{ dark_background }} !important;
   --ms-semanticColors-defaultStateBackground: {{ dark_background }} !important;
-  --ms-semanticColors-bodyBackgroundChecked: {{ selection_background }} !important;
-  --ms-semanticColors-buttonBackgroundPressed: {{ selection_background }} !important;
-  --ms-semanticColors-buttonBackgroundChecked: {{ selection_background }} !important;
-  --ms-semanticColors-buttonBackgroundCheckedHovered: {{ selection_background }} !important;
-  --ms-semanticColors-listHeaderBackgroundPressed: {{ selection_background }} !important;
-  --ms-semanticColors-menuItemBackgroundChecked: {{ selection_background }} !important;
-  --ms-semanticColors-menuItemBackgroundPressed: {{ selection_background }} !important;
-  --ms-semanticColors-listItemBackgroundChecked: {{ selection_background }} !important;
-  --ms-semanticColors-listItemBackgroundCheckedHovered: {{ selection_background }} !important;
+  --ms-semanticColors-bodyBackgroundChecked: var(--omarchy-selected) !important;
+  --ms-semanticColors-buttonBackgroundPressed: var(--omarchy-active) !important;
+  --ms-semanticColors-buttonBackgroundChecked: var(--omarchy-selected) !important;
+  --ms-semanticColors-buttonBackgroundCheckedHovered: var(--omarchy-selected-hover) !important;
+  --ms-semanticColors-listHeaderBackgroundPressed: var(--omarchy-active) !important;
+  --ms-semanticColors-menuItemBackgroundChecked: var(--omarchy-selected) !important;
+  --ms-semanticColors-menuItemBackgroundPressed: var(--omarchy-active) !important;
+  --ms-semanticColors-listItemBackgroundChecked: var(--omarchy-selected) !important;
+  --ms-semanticColors-listItemBackgroundCheckedHovered: var(--omarchy-selected-hover) !important;
   --ms-semanticColors-bodyDivider: var(--omarchy-divider) !important;
   --ms-semanticColors-bodyFrameDivider: var(--omarchy-divider) !important;
   --ms-semanticColors-variantBorder: var(--omarchy-divider) !important;
@@ -593,24 +628,24 @@ html[class*="teamsFiles"] {
   --ms-semanticColors-buttonTextDisabled: {{ muted }} !important;
   --ms-semanticColors-primaryButtonTextDisabled: {{ muted }} !important;
   --ms-semanticColors-inputIconDisabled: {{ muted }} !important;
-  --ms-semanticColors-bodyText: {{ light_foreground }} !important;
-  --ms-semanticColors-bodySubtext: {{ light_foreground }} !important;
-  --ms-semanticColors-listText: {{ light_foreground }} !important;
-  --ms-semanticColors-buttonText: {{ light_foreground }} !important;
-  --ms-semanticColors-actionLink: {{ light_foreground }} !important;
-  --ms-semanticColors-menuItemText: {{ light_foreground }} !important;
-  --ms-semanticColors-inputText: {{ light_foreground }} !important;
-  --ms-semanticColors-bodyTextChecked: {{ foreground }} !important;
-  --ms-semanticColors-listTextColor: {{ foreground }} !important;
-  --ms-semanticColors-messageText: {{ foreground }} !important;
-  --ms-semanticColors-buttonTextChecked: {{ foreground }} !important;
-  --ms-semanticColors-buttonTextHovered: {{ foreground }} !important;
-  --ms-semanticColors-buttonTextPressed: {{ foreground }} !important;
-  --ms-semanticColors-buttonTextCheckedHovered: {{ foreground }} !important;
-  --ms-semanticColors-actionLinkHovered: {{ foreground }} !important;
-  --ms-semanticColors-menuItemTextHovered: {{ foreground }} !important;
-  --ms-semanticColors-inputTextHovered: {{ foreground }} !important;
-  --ms-semanticColors-focusBorder: {{ foreground }} !important;
+  --ms-semanticColors-bodyText: var(--omarchy-fg) !important;
+  --ms-semanticColors-bodySubtext: var(--omarchy-fg) !important;
+  --ms-semanticColors-listText: var(--omarchy-fg) !important;
+  --ms-semanticColors-buttonText: var(--omarchy-fg) !important;
+  --ms-semanticColors-actionLink: var(--omarchy-fg) !important;
+  --ms-semanticColors-menuItemText: var(--omarchy-fg) !important;
+  --ms-semanticColors-inputText: var(--omarchy-fg) !important;
+  --ms-semanticColors-bodyTextChecked: var(--omarchy-fg) !important;
+  --ms-semanticColors-listTextColor: var(--omarchy-fg) !important;
+  --ms-semanticColors-messageText: var(--omarchy-fg) !important;
+  --ms-semanticColors-buttonTextChecked: var(--omarchy-fg) !important;
+  --ms-semanticColors-buttonTextHovered: var(--omarchy-fg) !important;
+  --ms-semanticColors-buttonTextPressed: var(--omarchy-fg) !important;
+  --ms-semanticColors-buttonTextCheckedHovered: var(--omarchy-fg) !important;
+  --ms-semanticColors-actionLinkHovered: var(--omarchy-fg) !important;
+  --ms-semanticColors-menuItemTextHovered: var(--omarchy-fg) !important;
+  --ms-semanticColors-inputTextHovered: var(--omarchy-fg) !important;
+  --ms-semanticColors-focusBorder: var(--omarchy-fg) !important;
   --ms-semanticColors-link: {{ accent }} !important;
   --ms-semanticColors-menuHeader: {{ accent }} !important;
   --ms-semanticColors-menuIcon: {{ accent }} !important;
@@ -619,11 +654,11 @@ html[class*="teamsFiles"] {
   --ms-semanticColors-inputFocusBorderAlt: {{ accent }} !important;
   --ms-semanticColors-primaryButtonBackground: {{ accent }} !important;
   --ms-semanticColors-accentButtonBackground: {{ accent }} !important;
-  --ms-semanticColors-linkHovered: color-mix(in srgb, {{ accent }} 85%, {{ foreground }}) !important;
-  --ms-semanticColors-inputIconHovered: color-mix(in srgb, {{ accent }} 85%, {{ foreground }}) !important;
-  --ms-semanticColors-inputBackgroundCheckedHovered: color-mix(in srgb, {{ accent }} 85%, {{ foreground }}) !important;
-  --ms-semanticColors-primaryButtonBackgroundHovered: color-mix(in srgb, {{ accent }} 85%, {{ foreground }}) !important;
-  --ms-semanticColors-primaryButtonBackgroundPressed: color-mix(in srgb, {{ accent }} 85%, {{ foreground }}) !important;
+  --ms-semanticColors-linkHovered: color-mix(in srgb, {{ accent }} 85%, var(--omarchy-fg)) !important;
+  --ms-semanticColors-inputIconHovered: color-mix(in srgb, {{ accent }} 85%, var(--omarchy-fg)) !important;
+  --ms-semanticColors-inputBackgroundCheckedHovered: color-mix(in srgb, {{ accent }} 85%, var(--omarchy-fg)) !important;
+  --ms-semanticColors-primaryButtonBackgroundHovered: color-mix(in srgb, {{ accent }} 85%, var(--omarchy-fg)) !important;
+  --ms-semanticColors-primaryButtonBackgroundPressed: color-mix(in srgb, {{ accent }} 85%, var(--omarchy-fg)) !important;
   --ms-semanticColors-primaryButtonText: var(--omarchy-on-accent) !important;
   --ms-semanticColors-primaryButtonTextHovered: var(--omarchy-on-accent) !important;
   --ms-semanticColors-primaryButtonTextPressed: var(--omarchy-on-accent) !important;
@@ -638,8 +673,6 @@ html[class*="teamsFiles"] [class*="od3Background_"] {
 }
 html[class*="teamsFiles"] .leftNav {
   background-color: rgb(from {{ dark_background }} r g b / var(--teams-sidebar-opacity)) !important;
-  --colorNeutralStroke2: rgb(from {{ foreground }} r g b / 0.12) !important;
-  --colorNeutralStrokeSubtle: rgb(from {{ foreground }} r g b / 0.12) !important;
 }
 html[class*="teamsFiles"] .leftNav ~ [class^="core_"] {
   background-color: {{ background }} !important;
@@ -673,8 +706,6 @@ html[class*="teamsFiles"] .action-row-container {
 }
 #m365-copilot-app-layout-main div:has(> .fai-CopilotNavDrawer) {
   background-color: rgb(from {{ dark_background }} r g b / var(--teams-sidebar-opacity)) !important;
-  --colorNeutralStroke2: rgb(from {{ foreground }} r g b / 0.12) !important;
-  --colorNeutralStrokeSubtle: rgb(from {{ foreground }} r g b / 0.12) !important;
 }
 #m365-copilot-chats-section > div:first-child {
   background-color: transparent !important;

@@ -4,6 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { app, webContents } = require('electron');
 const config = require('./config.cjs');
+const palette = require('./palette.cjs');
 
 const home = os.homedir();
 const cssPath = path.join(home, '.local/state/omarchy/current/theme/teams.css');
@@ -97,7 +98,10 @@ async function refresh() {
       // The sidebar's opacity is teams-omarchy's own setting, stated after
       // the theme's stylesheet so the theme can't override it. Read every
       // tick, so `config.cjs on|off|70%` applies within a second.
-      const next = theme + config.css(config.ensure(theme, home));
+      // The ink and hairline opacity are computed from the palette the way
+      // Bubo does (see palette.cjs), and stated after the theme as well.
+      const next = theme + palette.css(theme, path.dirname(cssPath)) +
+        config.css(config.ensure(theme, home));
       if (next !== css) {
         css = next;
         console.info('[Omarchy theme] Loaded current palette');

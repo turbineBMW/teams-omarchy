@@ -83,6 +83,25 @@ because that turns warm accents such as orange into brown. This targets
 Fluent token overrides.
 Some hardcoded UI colors may need additional mappings.
 
+The palette is spent the way Bubo spends it, so the two look alike side by side:
+
+- The conversation, its header and app pages use `background`. The app rail, the
+  chat list and other side panels, menus, popovers and dialogs use
+  `dark_background`. Cards use `lighter_background`.
+- All text is one ink, and secondary text (previews, timestamps) is that ink
+  dimmed. Hover, selected and pressed rows are the ink at 7%, 10% and 16% over
+  whatever is underneath, as libadwaita draws them. Received bubbles are the ink
+  at 8% over the conversation.
+- Dividers are the ink at a border opacity: libadwaita's 15%, raised until the
+  line shows on both backgrounds.
+- In a light theme whose `foreground` is a saturated mid-tone (a terminal ink),
+  the ink keeps its hue but is desaturated and deepened until it reads as text.
+  Light themes that are already written in ink are used exactly as written.
+
+The template can't compute the last two (Omarchy fills it in by plain
+substitution), so `palette.cjs`, a port of Bubo's rules, works them out from the
+rendered palette and `live-theme.cjs` states them after the theme.
+
 ### Window layout
 
 The template also rearranges the window, in the style of Bubo, Vmux and Rustle:
